@@ -1,5 +1,7 @@
 package com.example.todo.service;
 
+import com.example.todo.exception.DuplicateResourceException;
+import com.example.todo.exception.ResourceNotFoundException;
 import com.example.todo.model.ActionType;
 import com.example.todo.model.EntityType;
 import com.example.todo.model.User;
@@ -27,10 +29,10 @@ public class UserService {
 
     public User createUser(User user) {
         if (userRepository.existsByUserName(user.getUserName())) {
-            throw new RuntimeException("Username already exists: " + user.getUserName());
+            throw new DuplicateResourceException("Username already exists: " + user.getUserName());
         }
         if (userRepository.existsByEmail(user.getEmail())) {
-            throw new RuntimeException("Email already exists: " + user.getEmail());
+            throw new DuplicateResourceException("Email already exists: " + user.getEmail());
         }
         User savedUser = userRepository.save(user);
         activityLogService.logActivity(ActionType.CREATE, EntityType.USER, savedUser.getId(), savedUser.getId(), "User created: " + savedUser.getUserName());
@@ -95,11 +97,7 @@ public class UserService {
     }
 
     private User getUser(Optional<User> user, String errorField) {
-        if (user.isPresent()){
-            return user.get();
-        } else {
-            throw new RuntimeException("User not found with field: " + errorField);
-        }
+        return user.orElseThrow(() -> new ResourceNotFoundException("User not found with field: " + errorField));
     }
 
     public User updateUser(Long id, User updatedUser) {
@@ -108,12 +106,12 @@ public class UserService {
         // Only check for duplicates if the value is actually changing
         if (!existingUser.getUserName().equals(updatedUser.getUserName())
                 && userRepository.existsByUserName(updatedUser.getUserName())) {
-            throw new RuntimeException("Username already exists");
+            throw new DuplicateResourceException("Username already exists");
         }
 
         if (!existingUser.getEmail().equals(updatedUser.getEmail())
                 && userRepository.existsByEmail(updatedUser.getEmail())) {
-            throw new RuntimeException("Email already exists");
+            throw new DuplicateResourceException("Email already exists");
         }
 
         existingUser.setUserName(updatedUser.getUserName());

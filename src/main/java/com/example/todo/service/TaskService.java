@@ -1,5 +1,6 @@
 package com.example.todo.service;
 
+import com.example.todo.exception.ResourceNotFoundException;
 import com.example.todo.model.*;
 import com.example.todo.repository.TaskRepository;
 import com.example.todo.repository.UserRepository;
@@ -42,12 +43,8 @@ public class TaskService {
 
     @Cacheable(value = "tasks", key = "#id")
     public Task getTaskById(Long id) {
-        Optional<Task> task = taskRepository.findById(id);
-        if (task.isPresent()){
-            return task.get();
-        } else {
-            throw new RuntimeException("Error finding task with id : "+ id);
-        }
+        return taskRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Task not found with id: " + id));
     }
 
     public Page<Task> getTasksByUser(Long userId, Pageable pageable) {
@@ -56,12 +53,8 @@ public class TaskService {
     }
 
     public User getUser(Long userId) {
-        Optional<User> user = userRepository.findById(userId);
-        if (user.isPresent()){
-            return user.get();
-        } else {
-            throw new RuntimeException("User is not present");
-        }
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
     }
 
     public List<Task> getTasksByStatus(TaskStatus status) {

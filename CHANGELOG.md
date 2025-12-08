@@ -7,6 +7,112 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Testing Infrastructure
+
+#### Test Dependencies
+- Added Testcontainers for integration testing with real databases
+  - testcontainers-bom (1.20.4) for version management
+  - PostgreSQL Testcontainers module
+  - MongoDB Testcontainers module
+  - JUnit Jupiter integration for Testcontainers
+  - Redis Testcontainers (1.6.4)
+- Added AssertJ for fluent assertions
+- Spring Boot Starter Test included
+
+#### Test Configuration
+- Created `TestContainersConfig` for shared container management
+  - PostgreSQL container (postgres:15-alpine)
+  - MongoDB container (mongo:7)
+  - Redis container (redis:7-alpine)
+  - `@DynamicPropertySource` for runtime property injection
+  - Singleton containers shared across all tests (performance optimization)
+  - Container lifecycle management with @AfterAll
+
+#### Repository Tests
+- Created `UserRepositoryTest` with `@DataJpaTest`
+  - Tests save operation with real PostgreSQL database
+  - Uses Testcontainers for database isolation
+  - AssertJ assertions for fluent test validation
+
+### Added - Assignment 3 (In Progress): Security & Authentication
+
+#### Spring Security Integration
+- Added Spring Security dependencies
+- Created `SecurityConfig` with JWT-based authentication
+- Configured public endpoints (/api/auth/**, /actuator/**)
+- Stateless session management
+- CORS configuration
+- CSRF disabled for REST API
+
+#### JWT Authentication
+- Implemented `JwtUtil` for token generation and validation
+  - Token expiration: 24 hours (configurable)
+  - HS256 algorithm
+  - Extract username from token
+  - Token validation logic
+- Created `JwtAuthenticationFilter`
+  - Extends OncePerRequestFilter
+  - Extracts JWT from Authorization header
+  - Validates token and sets SecurityContext
+- Implemented `CustomUserDetailsService`
+  - Loads user from UserRepository
+  - Integrates with Spring Security
+
+#### Authentication Endpoints
+- Created `AuthController` (/api/auth)
+  - POST /api/auth/register - User registration
+  - POST /api/auth/login - User login
+- Created DTOs:
+  - `RegisterRequest` (userName, email, password with validation)
+  - `LoginRequest` (userName, password)
+  - `AuthResponse` (token, userId, userName, email)
+
+#### Authentication Service
+- Implemented `AuthService`
+  - register() - Creates new user with password encryption
+  - login() - Authenticates user and generates JWT token
+  - Password encoding with BCryptPasswordEncoder
+  - Duplicate user validation
+
+#### Global Exception Handling
+- Created `GlobalExceptionHandler` with @RestControllerAdvice
+- Implemented custom exceptions:
+  - `ResourceNotFoundException` (404)
+  - `DuplicateResourceException` (409)
+- Created `ErrorResponse` DTO for consistent error responses
+- Handles validation errors (400)
+- Handles authentication errors (401)
+
+#### Spring Boot Actuator
+- Added spring-boot-starter-actuator dependency
+- Configured actuator endpoints in application.yml
+  - Base path: /actuator
+  - Exposed all endpoints (development only)
+  - Health details always shown
+  - Shutdown endpoint disabled for safety
+  - Info endpoint with env, java, OS details
+
+### Changed
+- Migrated from application.properties to application.yml
+- Added JWT configuration properties (secret, expiration)
+- Updated User model with password field
+- Enhanced UserController and TaskController with security
+- Updated UserService and TaskService for integration with security
+
+### To Do - Assignment 3 Remaining
+- [ ] API documentation with Swagger/OpenAPI
+- [ ] Request/response logging interceptor
+- [ ] API rate limiting
+- [ ] Complete integration test coverage
+
+### Security Notes
+⚠️ **Development Configuration** - Update before production:
+- Change JWT secret key (current is placeholder)
+- Restrict actuator endpoints exposure
+- Enable HTTPS
+- Implement rate limiting
+- Add proper CORS configuration
+
 ## [0.2.0] - 2024-11-25
 
 ### Added - Assignment 2: MongoDB & Redis Integration

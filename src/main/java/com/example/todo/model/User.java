@@ -35,6 +35,13 @@ public class User implements Serializable {
     @Column(unique = true, nullable = false)
     private String email;
 
+    @JsonIgnore
+    @Column(nullable = false)
+    private String password;
+
+    @Column(nullable = false)
+    private String role = "USER"; // Default role
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 

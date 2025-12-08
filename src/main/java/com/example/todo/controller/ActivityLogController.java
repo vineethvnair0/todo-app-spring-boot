@@ -8,6 +8,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -18,24 +19,29 @@ public class ActivityLogController {
     private final ActivityLogService activityLogService;
 
     @GetMapping
-    public Page<ActivityLog> getAllActivityLog(@RequestParam(defaultValue = "0") int page,
-                                               @RequestParam(defaultValue = "5") int size) {
+    public ResponseEntity<Page<ActivityLog>> getAllActivityLog(@RequestParam(defaultValue = "0") int page,
+                                                                @RequestParam(defaultValue = "5") int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("timestamp").descending());
-        return activityLogService.getAllActivityLogs(pageable);
+        Page<ActivityLog> logs = activityLogService.getAllActivityLogs(pageable);
+        return ResponseEntity.ok(logs);
     }
 
     @GetMapping("/user/{userId}")
-    public Page<ActivityLog> getAllActivityLogByUser(@PathVariable Long userId, @RequestParam(defaultValue = "0") int page,
-                                               @RequestParam(defaultValue = "5") int size) {
+    public ResponseEntity<Page<ActivityLog>> getAllActivityLogByUser(@PathVariable Long userId,
+                                                                      @RequestParam(defaultValue = "0") int page,
+                                                                      @RequestParam(defaultValue = "5") int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("timestamp").descending());
-        return activityLogService.getUserActivityLogs(userId, pageable);
+        Page<ActivityLog> logs = activityLogService.getUserActivityLogs(userId, pageable);
+        return ResponseEntity.ok(logs);
     }
 
     @GetMapping("/entity/{entityType}/{entityId}")
-    public Page<ActivityLog> getActivityLogForEntity(@PathVariable String entityType, @PathVariable Long entityId,
-                                                     @RequestParam(defaultValue = "0") int page,
-                                                     @RequestParam(defaultValue = "5") int size) {
+    public ResponseEntity<Page<ActivityLog>> getActivityLogForEntity(@PathVariable String entityType,
+                                                                      @PathVariable Long entityId,
+                                                                      @RequestParam(defaultValue = "0") int page,
+                                                                      @RequestParam(defaultValue = "5") int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("timestamp").descending());
-        return activityLogService.getEntityActivityLogs(EntityType.valueOf(entityType.toUpperCase()), entityId, pageable);
+        Page<ActivityLog> logs = activityLogService.getEntityActivityLogs(EntityType.valueOf(entityType.toUpperCase()), entityId, pageable);
+        return ResponseEntity.ok(logs);
     }
 }
