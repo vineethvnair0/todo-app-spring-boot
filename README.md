@@ -1,6 +1,6 @@
 # Task Manager - Java Full-Stack Application
 
-A production-ready Task Management System built with Spring Boot, PostgreSQL, MongoDB, and Redis.
+A production-ready Task Management System built with Spring Boot, PostgreSQL, MongoDB, Redis, and Spring Security with JWT authentication.
 
 ## 🎯 Project Overview
 
@@ -98,8 +98,21 @@ docker rm postgres mongodb redis
 - **Spring Data MongoDB** - MongoDB integration
 - **Spring Data Redis** - Redis caching
 - **Spring Cache** - Caching abstraction
+- **Spring Security** - Authentication and authorization
+- **Spring Boot Actuator** - Application monitoring
 - **Lombok** - Reduce boilerplate code
 - **Maven** - Build tool
+
+### Security
+- **JWT (JSON Web Tokens)** - Stateless authentication
+- **BCrypt** - Password encryption
+- **HS256 Algorithm** - Token signing
+
+### Testing
+- **JUnit 5** - Testing framework
+- **Testcontainers** - Integration testing with Docker
+- **AssertJ** - Fluent assertions
+- **MockMvc** - API testing
 
 ### Databases (Docker Images)
 - **PostgreSQL 15** - `postgres:15-alpine` - Relational database
@@ -117,11 +130,13 @@ src/main/java/com/example/todo/
 ├── controller/
 │   ├── UserController.java
 │   ├── TaskController.java
-│   └── ActivityLogController.java
+│   ├── ActivityLogController.java
+│   └── AuthController.java          (Authentication endpoints)
 ├── service/
 │   ├── UserService.java
 │   ├── TaskService.java
-│   └── ActivityLogService.java
+│   ├── ActivityLogService.java
+│   └── AuthService.java             (Registration & Login)
 ├── repository/
 │   ├── UserRepository.java          (JPA - PostgreSQL)
 │   ├── TaskRepository.java          (JPA - PostgreSQL)
@@ -134,10 +149,30 @@ src/main/java/com/example/todo/
 │   ├── TaskPriority.java            (Enum)
 │   ├── EntityType.java              (Enum)
 │   └── ActionType.java              (Enum)
+├── dto/
+│   ├── RegisterRequest.java         (User registration)
+│   ├── LoginRequest.java            (User login)
+│   ├── AuthResponse.java            (JWT token response)
+│   └── ErrorResponse.java           (Error responses)
+├── security/
+│   ├── JwtUtil.java                 (JWT generation & validation)
+│   ├── JwtAuthenticationFilter.java (JWT filter)
+│   └── CustomUserDetailsService.java (User loading)
+├── exception/
+│   ├── GlobalExceptionHandler.java  (Centralized error handling)
+│   ├── ResourceNotFoundException.java
+│   └── DuplicateResourceException.java
 ├── config/
+│   ├── SecurityConfig.java          (Spring Security setup)
 │   ├── RedisConfig.java             (Cache configuration)
 │   └── AsyncConfig.java             (Async processing)
 └── ToDoApplication.java             (Main class)
+
+src/test/java/com/example/todo/
+├── config/
+│   └── TestContainersConfig.java    (Shared test containers)
+└── repository/
+    └── UserRepositoryTest.java      (Repository integration tests)
 ```
 
 ## 📊 Database Schema
@@ -149,6 +184,7 @@ src/main/java/com/example/todo/
 - id: Long (auto-generated)
 - userName: String (unique, 3-50 chars)
 - email: String (unique, valid email)
+- password: String (BCrypt encrypted)
 - createdAt: LocalDateTime
 - tasks: List<Task> (One-to-Many)
 ```
@@ -204,9 +240,61 @@ src/main/java/com/example/todo/
 - [x] Custom CacheManager with different TTLs
 - [x] Cache invalidation on updates/deletes
 
+### 🔄 Assignment 3: Security & Testing (In Progress)
+
+#### Completed ✅
+- [x] **Spring Security Integration**
+  - JWT-based authentication
+  - Stateless session management
+  - CORS configuration
+  - Public endpoints configuration
+- [x] **JWT Authentication**
+  - Token generation and validation
+  - 24-hour token expiration
+  - HS256 signing algorithm
+  - Custom JWT filter
+- [x] **Authentication Endpoints**
+  - User registration with password encryption
+  - User login with JWT token response
+  - BCrypt password hashing
+- [x] **Global Exception Handling**
+  - Centralized error responses
+  - Custom exceptions (404, 409)
+  - Validation error handling
+  - Authentication error handling
+- [x] **Spring Boot Actuator**
+  - Health monitoring
+  - Application info endpoint
+  - Metrics exposure
+- [x] **Testing Infrastructure**
+  - Testcontainers for integration testing
+  - PostgreSQL, MongoDB, Redis containers
+  - AssertJ assertions
+  - Repository tests
+
+#### To Do 📝
+- [ ] API documentation with Swagger/OpenAPI
+- [ ] Request/response logging interceptor
+- [ ] API rate limiting
+- [ ] Complete integration test coverage (API tests, service tests)
+
 ## 🔌 API Endpoints
 
-### User Management
+### Authentication (Public - No JWT Required)
+```
+POST   /api/auth/register      - Register new user
+POST   /api/auth/login         - Login and get JWT token
+```
+
+### Spring Boot Actuator (Public - Monitoring)
+```
+GET    /actuator/health        - Application health status
+GET    /actuator/info          - Application information
+GET    /actuator/metrics       - Application metrics
+GET    /actuator               - All available actuator endpoints
+```
+
+### User Management (Protected - JWT Required)
 ```
 GET    /api/users              - Get all users (paginated)
 GET    /api/users/{id}         - Get user by ID (cached)
@@ -217,7 +305,7 @@ GET    /api/users/username/{username} - Get user by username
 GET    /api/users/email/{email}       - Get user by email
 ```
 
-### Task Management
+### Task Management (Protected - JWT Required)
 ```
 GET    /api/tasks              - Get all tasks
 GET    /api/tasks/{id}         - Get task by ID (cached)
@@ -228,7 +316,7 @@ DELETE /api/tasks/{id}         - Delete task
 GET    /api/tasks/search?term={searchTerm} - Search tasks
 ```
 
-### Activity Logs
+### Activity Logs (Protected - JWT Required)
 ```
 GET    /api/activity-logs           - Get all activity logs
 GET    /api/activity-logs/user/{userId} - Get user's activities
@@ -237,39 +325,79 @@ GET    /api/activity-logs/entity/{entityType}/{entityId} - Get entity activities
 
 ## ⚙️ Configuration
 
-### application.properties
+### application.yml
 
-```properties
-# Server Configuration
-server.port=8080
+```yaml
+# Spring Boot Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"  # All endpoints (development only!)
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: always
 
-# PostgreSQL Configuration (Docker container)
-spring.datasource.url=jdbc:postgresql://localhost:5432/taskmanager
-spring.datasource.username=postgres
-spring.datasource.password=postgres
-spring.jpa.hibernate.ddl-auto=update
-spring.jpa.show-sql=true
-spring.jpa.properties.hibernate.format_sql=true
+# Application
+spring:
+  application:
+    name: taskmanager
 
-# MongoDB Configuration (Docker container)
-spring.data.mongodb.uri=mongodb://localhost:27017/taskmanager
-spring.data.mongodb.auto-index-creation=true
+  # PostgreSQL (Docker container)
+  datasource:
+    url: jdbc:postgresql://localhost:5432/taskmanager
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
 
-# Redis Configuration (Docker container)
-spring.data.redis.host=localhost
-spring.data.redis.port=6379
-spring.data.redis.timeout=60000
+  # JPA/Hibernate
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
 
-# Redis Cache Configuration
-spring.cache.type=redis
-spring.cache.redis.time-to-live=3600000
-spring.cache.redis.cache-null-values=false
+  # MongoDB (Docker container)
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/taskmanager
+
+    # Redis (Docker container)
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 60000
+
+  # Redis Cache
+  cache:
+    type: redis
+    redis:
+      time-to-live: 3600000
+      cache-null-values: false
+
+# Server
+server:
+  port: 8080
 
 # Async Configuration
-spring.task.execution.pool.core-size=2
-spring.task.execution.pool.max-size=5
-spring.task.execution.pool.queue-capacity=100
+async:
+  executor:
+    core-pool-size: 2
+    max-pool-size: 5
+    queue-capacity: 100
+    thread-name-prefix: async-log-
+
+# JWT Configuration
+jwt:
+  secret: your-secret-key-at-least-256-bits-long-for-HS256-algorithm-change-in-production
+  expiration: 86400000  # 24 hours in milliseconds
 ```
+
+⚠️ **Security Note**: Change the JWT secret before deploying to production!
 
 ## 🎯 Caching Strategy
 
@@ -345,20 +473,59 @@ public class RedisConfig {
 
 ## 📝 Testing with Postman
 
-### Create User
+### Step 1: Register a New User
 ```bash
-POST http://localhost:8080/api/users
+POST http://localhost:8080/api/auth/register
 Content-Type: application/json
 
 {
+  "userName": "johndoe",
+  "email": "john@example.com",
+  "password": "password123"
+}
+
+Response:
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "userId": 1,
   "userName": "johndoe",
   "email": "john@example.com"
 }
 ```
 
-### Create Task
+### Step 2: Login (Get JWT Token)
+```bash
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "userName": "johndoe",
+  "password": "password123"
+}
+
+Response:
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "userId": 1,
+  "userName": "johndoe",
+  "email": "john@example.com"
+}
+```
+
+### Step 3: Use JWT Token for Protected Endpoints
+
+**Important**: Copy the token from login response and add to Authorization header!
+
+### Get User (Protected - Requires JWT)
+```bash
+GET http://localhost:8080/api/users/1
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+```
+
+### Create Task (Protected - Requires JWT)
 ```bash
 POST http://localhost:8080/api/tasks
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 Content-Type: application/json
 
 {
@@ -373,13 +540,55 @@ Content-Type: application/json
 }
 ```
 
-### Get User (Test Caching)
+### Test Actuator Endpoints (Public - No JWT)
 ```bash
-# First call - Database query (slow)
-GET http://localhost:8080/api/users/1
+# Health check
+GET http://localhost:8080/actuator/health
 
-# Second call - From cache (fast)
+# Application info
+GET http://localhost:8080/actuator/info
+
+# All endpoints
+GET http://localhost:8080/actuator
+```
+
+### Test Caching
+```bash
+# First call - Database query (slower)
 GET http://localhost:8080/api/users/1
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+# Second call - From Redis cache (faster)
+GET http://localhost:8080/api/users/1
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+```
+
+### Error Scenarios
+
+**No JWT Token (401 Unauthorized)**
+```bash
+GET http://localhost:8080/api/users/1
+# Missing Authorization header → 401 Unauthorized
+```
+
+**Invalid JWT Token (401 Unauthorized)**
+```bash
+GET http://localhost:8080/api/users/1
+Authorization: Bearer invalid-token-here
+# Invalid token → 401 Unauthorized
+```
+
+**Duplicate Username (409 Conflict)**
+```bash
+POST http://localhost:8080/api/auth/register
+Content-Type: application/json
+
+{
+  "userName": "johndoe",  # Already exists
+  "email": "another@example.com",
+  "password": "password123"
+}
+# Response: 409 Conflict - "Username already exists"
 ```
 
 ## 🐛 Troubleshooting
@@ -497,14 +706,28 @@ This project covers:
 - Async processing
 - Cache strategies & TTL configuration
 
+### Assignment 3 🔄 (In Progress)
+- ✅ Spring Security with JWT
+- ✅ User authentication (register/login)
+- ✅ Password encryption (BCrypt)
+- ✅ Global exception handling
+- ✅ Spring Boot Actuator
+- ✅ Testcontainers setup
+- ✅ Repository integration tests
+- ⏳ API integration tests
+- ⏳ Service unit tests
+- ⏳ Swagger/OpenAPI documentation
+- ⏳ Request/response logging
+- ⏳ API rate limiting
+
 ### Next Steps
-- [ ] Assignment 3: Authentication & API Documentation
-- [ ] Assignment 4: Dockerize entire application
+- [ ] Assignment 4: Dockerize entire application (Docker Compose)
 - [ ] Assignment 5: Performance testing with JMeter
 - [ ] Assignment 6: Final e-commerce project
 
 ## 🛠️ Development Commands
 
+### Build & Run
 ```bash
 # Build project
 mvn clean install
@@ -518,12 +741,29 @@ mvn spring-boot:run -Dspring-boot.run.profiles=dev
 # Skip tests
 mvn clean install -DskipTests
 
-# Run tests only
-mvn test
-
 # Package as JAR
 mvn clean package
 ```
+
+### Testing Commands
+```bash
+# Run all tests
+mvn test
+
+# Run specific test class
+mvn test -Dtest=UserRepositoryTest
+
+# Run tests with coverage
+mvn clean test
+
+# Run tests in parallel
+mvn test -T 4
+
+# Run integration tests only
+mvn verify -DskipUnitTests
+```
+
+**Note**: Tests use Testcontainers, which require Docker Desktop running!
 
 ## 📖 Additional Resources
 
