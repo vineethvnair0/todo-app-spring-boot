@@ -77,3 +77,5 @@ spring-boot-devtools.jar
 # Application specific
 application-local.properties
 application-secret.properties
+*.p12
+keystore.p12

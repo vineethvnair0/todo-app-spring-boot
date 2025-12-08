@@ -99,6 +99,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Enhanced UserController and TaskController with security
 - Updated UserService and TaskService for integration with security
 
+#### HTTPS/SSL Configuration
+- Enabled SSL/TLS encryption for secure communication
+- Generated self-signed certificate for development (keystore.p12)
+  - Key store type: PKCS12
+  - Key alias: tomcat
+  - Certificate algorithm: RSA 2048-bit
+- Changed server port from 8080 to 8443 (HTTPS)
+- Added keystore files to .gitignore for security
+- Protected against credential theft over plain HTTP
+- Prevents man-in-the-middle attacks in development
+
 ### To Do - Assignment 3 Remaining
 - [ ] API documentation with Swagger/OpenAPI
 - [ ] Request/response logging interceptor
@@ -108,10 +119,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security Notes
 ⚠️ **Development Configuration** - Update before production:
 - Change JWT secret key (current is placeholder)
+- Replace self-signed certificate with CA-signed certificate
 - Restrict actuator endpoints exposure
-- Enable HTTPS
 - Implement rate limiting
 - Add proper CORS configuration
+- Use environment variables for sensitive data
 
 ## [0.2.0] - 2024-11-25
 
